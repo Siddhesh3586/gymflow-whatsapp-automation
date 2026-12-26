@@ -64,15 +64,15 @@ async function sendWhatsApp(env, to, body) {
    Keep the two in sync when extending. */
 async function handleOwnerCommand(env, text) {
   const lower = text.trim().toLowerCase().replace(/\s+/g, " ");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istToday();
 
   if (/^(help|madad|menu)$/.test(lower))
     return "GymFlow commands:\n• paid <naam> [online]\n• report / hisaab\n• due / baaki\n• add <naam> <plan>";
 
   if (/^(report|hisaab|hisab)$/.test(lower)) {
     const [members, payments] = await Promise.all([
-      sb(env, "members?select=*"),
-      sb(env, "payments?select=*&date=gte." + today.slice(0, 8) + "01")
+      sb(env, "gymflow_members?select=*"),
+      sb(env, "gymflow_payments?select=*&date=gte." + today.slice(0, 8) + "01")
     ]);
     const todaySum = payments.filter(p => p.date === today)
       .reduce((s, p) => s + p.amount, 0);
@@ -84,11 +84,23 @@ async function handleOwnerCommand(env, text) {
   }
 
   if (/^(due|baaki|baki)$/.test(lower)) {
-    const due = await sb(env, "members?select=*&expiry=lte." +
+    const due = await sb(env, "gymflow_members?select=*&expiry=lte." +
       addDays(today, 7) + "&order=expiry.asc");
     if (!due.length) return "🎉 Koi due nahi hai!";
     return "⏰ Due members:\n" + due.map(m =>
       "• " + m.name + " — expiry " + m.expiry).join("\n");
+  }
+
+  const add = lower.match(/^add\s+(.+?)\s+(monthly|quarterly|yearly)(?:\s+(\d{3,6}))?$/);
+  if (add) {
+    const name = add[1].trim().replace(/\b\w/g, c => c.toUpperCase());
+    const plan = add[2];
+    const fees = Number(add[3] || { monthly: 1000, quarterly: 2700, yearly: 9000 }[plan]);
+    const months = { monthly: 1, quarterly: 3, yearly: 12 }[plan];
+    const expiry = addMonths(today, months);
+    await sb(env, "gymflow_members", { method: "POST",
+      body: JSON.stringify({ name, plan, fees, joined: today, expiry }) });
+    return "✅ " + name + " add ho gaya (" + plan + ", ₹" + fees + "). Expiry: " + expiry;
   }
 
   const paid = lower.match(/^(?:paid|payment)\s+(.+)$/);
@@ -96,7 +108,7 @@ async function handleOwnerCommand(env, text) {
     let rest = paid[1];
     const method = /\b(online|upi)\b/.test(rest) ? "online" : "cash";
     rest = rest.replace(/\b(online|upi|cash)\b/g, "").trim();
-    const found = await sb(env, "members?select=*&name=ilike.*" +
+    const found = await sb(env, "gymflow_members?select=*&name=ilike.*" +
       encodeURIComponent(rest) + "*");
     if (found.length !== 1)
       return found.length === 0
@@ -106,10 +118,10 @@ async function handleOwnerCommand(env, text) {
     const months = { monthly: 1, quarterly: 3, yearly: 12 }[member.plan] || 1;
     const base = member.expiry > today ? member.expiry : today;
     const expiry = addMonths(base, months);
-    await sb(env, "members?id=eq." + member.id, {
+    await sb(env, "gymflow_members?id=eq." + member.id, {
       method: "PATCH", body: JSON.stringify({ expiry })
     });
-    await sb(env, "payments", {
+    await sb(env, "gymflow_payments", {
       method: "POST",
       body: JSON.stringify({ member_id: member.id, amount: member.fees,
         method, date: today, plan: member.plan })
@@ -120,6 +132,23 @@ async function handleOwnerCommand(env, text) {
   return "🤔 Command samajh nahi aaya. *help* likho.";
 }
 
+function istToday(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+async function sendTemplate(env, to, name, params) {
+  const res = await fetch(GRAPH + "/" + env.WHATSAPP_PHONE_ID + "/messages", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.WHATSAPP_TOKEN,
+      "content-type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "template",
+      template: { name, language: { code: env.TEMPLATE_LANG || "en" },
+        components: [{ type: "body", parameters:
+          params.map(p => ({ type: "text", text: String(p) })) }] } }),
+    signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error("WhatsApp template send " + res.status);
+  return res.json();
+}
 function addDays(iso, days) {
   const d = new Date(iso + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + days);
@@ -185,17 +214,16 @@ export default {
      type:"template" before enabling in production. */
   async scheduled(event, env) {
     if (!configured(env)) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = istToday();
     for (const days of [7, 3, 1]) {
       const target = addDays(today, days);
-      const due = await sb(env, "members?select=*&expiry=eq." + target);
+      const due = await sb(env, "gymflow_members?select=*&expiry=eq." + target);
       for (const m of due) {
         if (!m.phone) continue;
-        await sendWhatsApp(env, m.phone,
-          "Namaste " + m.name + " 🙏 Aapki gym membership " + days +
-          " din mein (" + m.expiry + ") expire hogi. Renewal fees ₹" + m.fees +
-          " — UPI ya counter pe cash. Dhanyavaad! 💪");
-        await sb(env, "reminders", { method: "POST", body: JSON.stringify({
+        if (!env.REMINDER_TEMPLATE) { console.error("gymflow cron: REMINDER_TEMPLATE not set, reminder skipped for member " + m.id); continue; }
+        await sendTemplate(env, m.phone, env.REMINDER_TEMPLATE,
+          [m.name, m.fees, m.expiry]);
+        await sb(env, "gymflow_reminders", { method: "POST", body: JSON.stringify({
           member_id: m.id, days_before: days, sent_on: today }) });
       }
     }
