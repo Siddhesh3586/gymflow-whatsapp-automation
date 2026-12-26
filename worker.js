@@ -61,6 +61,8 @@ async function sendWhatsApp(env, to, body) {
   return res.json();
 }
 
+// Deploy trigger: gymflow-api
+
 /* Command handling mirrors app.js parseCommand (paid / report / due / help).
    Keep the two in sync when extending. */
 async function handleOwnerCommand(env, text) {
