@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymFlow — WhatsApp Gym Automation | Fees, reminders, hisaab — chat se</title>
+<meta name="description" content="GymFlow runs a gym's fees from a WhatsApp-style chat: type 'paid Rohit', 'report' or 'due' and the ledger updates. Members, QR join card, 7/3/1-day reminders, UPI payment links and a PIN dashboard — Phase 1 works fully in your browser.">
+<meta property="og:title" content="GymFlow — WhatsApp Gym Automation">
+<meta property="og:description" content="Gym fees, reminders and hisaab from one chat. Phase 1 live in-browser; WhatsApp Cloud API kit included in the repo.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%231b1d20'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23ff6a00' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23f4f1ea'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#chat">Skip to the chat demo</a>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="GymFlow home">
+    <span class="plate plate-sm" aria-hidden="true"><b>20</b></span>
+    <span class="brand-name">GYM<em>FLOW</em></span>
+  </a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#chat">Chat bot</a>
+    <a href="#join">Join QR</a>
+    <a href="#reminders">Reminders</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#pitch">For owners</a>
+  </nav>
+  <span class="demo-badge" title="Phase 1 runs in your browser. Real WhatsApp automation needs a Meta WhatsApp Business account — kit is in the repo.">PHASE 1 · IN-BROWSER</span>
+</header>
+
+<main id="top">
+  <!-- ============ HERO + CHAT ============ -->
+  <section class="hero" id="chat">
+    <div class="hero-copy">
+      <p class="stencil-kicker">🏋️ IRON PLATE GYM FLOOR · FEES SYSTEM</p>
+      <h1>Gym fees,<br><span class="hl">WhatsApp se.</span></h1>
+      <p class="lede">Register band karo. Chat mein bas type karo —
+        <code>paid Rohit</code>, <code>report</code>, <code>due</code> —
+        aur membership renew, hisaab ready, due list saamne. Ye demo asli chalta hai:
+        right side wale phone mein command bhej ke dekho.</p>
+      <div class="hero-points">
+        <div><span class="plate plate-xs" aria-hidden="true"><b>5</b></span><p><b>Ek command</b> mein payment + auto-renew + receipt</p></div>
+        <div><span class="plate plate-xs" aria-hidden="true"><b>10</b></span><p><b>7 / 3 / 1 din</b> pehle reminder, exact message preview ke saath</p></div>
+        <div><span class="plate plate-xs" aria-hidden="true"><b>15</b></span><p><b>QR scan</b> karke naya member khud join kare</p></div>
+      </div>
+      <p class="honest">⚠️ Honest note: ye Phase 1 hai — sab kuch tumhare browser mein chalta hai, sample members labelled hain.
+        Asli WhatsApp automation ke liye Meta WhatsApp Business account lagega; uska ready kit
+        (<code>worker.js</code> + <code>schema.sql</code>) repo mein hai. Kuch fake-send nahi hota.</p>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone" role="region" aria-label="WhatsApp-style chatbot simulator">
+        <div class="phone-head">
+          <span class="avatar" aria-hidden="true">🏋️</span>
+          <div class="phone-title">
+            <b id="gymNameHead">Iron Paradise Gym</b>
+            <small id="chatStatus">GymFlow bot · demo chat, data browser mein</small>
+          </div>
+          <span class="online-dot" aria-hidden="true"></span>
+        </div>
+        <div class="chat-body" id="chatBody" aria-live="polite" aria-label="Chat messages"></div>
+        <div class="chips" id="chips" aria-label="Quick commands">
+          <button type="button" data-cmd="report">📊 report</button>
+          <button type="button" data-cmd="due">⏰ due</button>
+          <button type="button" data-cmd="paid Rohit">💸 paid Rohit</button>
+          <button type="button" data-cmd="add Aarav monthly">➕ add Aarav monthly</button>
+          <button type="button" data-cmd="help">❓ help</button>
+        </div>
+        <form class="chat-form" id="chatForm">
+          <label class="sr" for="chatInput">Type a command, e.g. paid Rohit</label>
+          <input id="chatInput" type="text" autocomplete="off" placeholder="Command likho… paid Rohit / report / due">
+          <button type="submit" aria-label="Send command">➤</button>
+        </form>
+      </div>
+      <p class="phone-note">Try karo: <code>hisaab</code> · <code>paid Sneha online</code> · <code>add Kabir yearly</code> · galat naam bhi try karo, bot samjhayega.</p>
+    </div>
+  </section>
+
+  <!-- ============ JOIN + QR ============ -->
+  <section class="section" id="join">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>25</b></span>
+      <div>
+        <h2>Naya member, QR scan se</h2>
+        <p>Gym ke counter pe QR card lagao. Member scan karke form bhare, welcome message chat mein turant ban jata hai.</p>
+      </div>
+    </div>
+    <div class="join-grid">
+      <form class="panel" id="joinForm">
+        <h3>➕ Member join form</h3>
+        <label>Member ka naam
+          <input id="joinName" type="text" required maxlength="40" placeholder="e.g. Aarav Patil" autocomplete="name">
+        </label>
+        <label>WhatsApp number <small>(sirf tumhare browser mein rehta hai)</small>
+          <input id="joinPhone" type="tel" inputmode="tel" maxlength="15" placeholder="e.g. 98XXXXXXXX" autocomplete="tel">
+        </label>
+        <label>Plan chuno
+          <select id="joinPlan"></select>
+        </label>
+        <button class="btn btn-orange" type="submit">Member add karo + welcome bhejo (preview)</button>
+        <p class="fine" id="sampleNote">Sample members abhi dikh rahe hain — pehla asli member add karte hi samples hat jayenge.</p>
+      </form>
+
+      <div class="panel qr-panel">
+        <h3>📷 Counter QR card</h3>
+        <div class="qr-card">
+          <div class="qr-head"><span class="plate plate-xs" aria-hidden="true"><b>20</b></span> <b id="qrGymName">Iron Paradise Gym</b></div>
+          <div id="qrBox" class="qr-box" aria-label="QR code linking to this page's join form"></div>
+          <p class="qr-cap">Scan karo · Join karo · Fees WhatsApp pe</p>
+          <p class="qr-url" id="qrUrl"></p>
+        </div>
+        <button class="btn btn-ghost" type="button" id="printQr">🖨️ QR card print karo</button>
+        <p class="fine">QR isi page ke join form (<code>#join</code>) ko kholta hai — phone camera se scan karke test kar sakte ho.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REMINDERS ============ -->
+  <section class="section" id="reminders">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>20</b></span>
+      <div>
+        <h2>Reminder engine — 7 · 3 · 1 din pehle</h2>
+        <p>Har member ki due date se schedule banta hai. “Reminder bhejo” dabane pe exact WhatsApp message chat mein preview hota hai — fake sending nahi, chaaho toh wa.me se asli bhej sakte ho.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="reminderList" class="reminder-list"></div>
+      <p class="fine">Phase 2 mein yehi schedule <code>worker.js</code> cron se apne aap bhejega (Meta WhatsApp Business account ke baad).</p>
+    </div>
+  </section>
+
+  <!-- ============ PAYMENT ============ -->
+  <section class="section" id="payment">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>15</b></span>
+      <div>
+        <h2>Payment link + auto-renew</h2>
+        <p>UPI payment link banao, member pay kare, “paid” mark karte hi expiry plan ke hisaab se aage badh jati hai aur receipt chat mein ban jati hai.</p>
+      </div>
+    </div>
+    <div class="pay-grid">
+      <form class="panel" id="payForm">
+        <h3>💳 UPI payment link</h3>
+        <label>Member
+          <select id="payMember"></select>
+        </label>
+        <label>Tumhari UPI ID <small>(khali chhoda toh demo link banega)</small>
+          <input id="upiId" type="text" placeholder="e.g. yourgym@okhdfcbank" autocomplete="off">
+        </label>
+        <button class="btn btn-orange" type="submit">Payment link banao</button>
+        <div class="pay-out" id="payOut" hidden>
+          <code id="upiLink"></code>
+          <div class="pay-actions">
+            <a class="btn btn-ghost" id="upiOpen" href="#">UPI app mein kholo</a>
+            <button class="btn btn-ghost" type="button" id="upiCopy">Copy link</button>
+          </div>
+          <p class="fine" id="upiNote"></p>
+        </div>
+      </form>
+      <div class="panel">
+        <h3>🧾 Payment mark karo</h3>
+        <p class="fine" style="margin-top:0">Cash aaya ya online — yahin se ya chat mein <code>paid &lt;naam&gt;</code> likh ke. Dono se ek hi hisaab update hota hai.</p>
+        <label>Member
+          <select id="markMember"></select>
+        </label>
+        <div class="pay-actions">
+          <button class="btn btn-orange" type="button" id="markCash">💵 Cash paid</button>
+          <button class="btn btn-ghost" type="button" id="markOnline">📱 Online paid</button>
+        </div>
+        <div id="receiptBox" class="receipt" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="section" id="dashboard">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>10</b></span>
+      <div>
+        <h2>Owner dashboard</h2>
+        <p>PIN ke peeche poora hisaab — active members, due list, mahine ki collection, pending amount.</p>
+      </div>
+    </div>
+    <div class="panel dash-panel">
+      <div class="pin-gate" id="pinGate">
+        <span class="plate plate-lg" aria-hidden="true"><b>🔒</b></span>
+        <h3>PIN daalo</h3>
+        <p>Demo PIN: <code>1234</code> · sirf is browser ke liye, asli security Phase 2 mein login se aayegi.</p>
+        <form id="pinForm">
+          <label class="sr" for="pinInput">Dashboard PIN</label>
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+          <button class="btn btn-orange" type="submit">Dashboard kholo</button>
+        </form>
+        <p class="pin-err" id="pinErr" role="alert"></p>
+      </div>
+
+      <div id="dashBody" hidden>
+        <div class="kpis" id="kpis"></div>
+        <div class="dash-tools">
+          <label class="sr" for="memberSearch">Search members</label>
+          <input id="memberSearch" type="search" placeholder="🔎 Naam search karo…">
+          <div class="filter-row" role="group" aria-label="Filter by due status">
+            <button type="button" data-filter="all" aria-pressed="true">Sab</button>
+            <button type="button" data-filter="active" aria-pressed="false">Active</button>
+            <button type="button" data-filter="due7" aria-pressed="false">Due ≤7 din</button>
+            <button type="button" data-filter="overdue" aria-pressed="false">Overdue</button>
+          </div>
+          <button class="btn btn-ghost" type="button" id="csvBtn">⬇️ CSV export</button>
+          <button class="btn btn-ghost" type="button" id="lockBtn">🔒 Lock</button>
+        </div>
+        <div class="table-wrap">
+          <table class="members-table">
+            <thead><tr><th>Member</th><th>Plan</th><th>Expiry</th><th>Status</th><th>Fees</th><th></th></tr></thead>
+            <tbody id="memberRows"></tbody>
+          </table>
+          <p class="empty" id="memberEmpty" hidden>Koi member nahi mila — search/filter badal ke dekho, ya upar se naya member add karo.</p>
+        </div>
+
+        <div class="settings">
+          <h3>⚙️ Gym settings <small>(sab editable, browser mein save)</small></h3>
+          <div class="settings-grid">
+            <label>Gym ka naam <input id="setGymName" type="text" maxlength="40"></label>
+            <label>Monthly fees ₹ <input id="setMonthly" type="number" min="0" step="50"></label>
+            <label>Quarterly fees ₹ <input id="setQuarterly" type="number" min="0" step="50"></label>
+            <label>Yearly fees ₹ <input id="setYearly" type="number" min="0" step="100"></label>
+          </div>
+          <button class="btn btn-orange" type="button" id="saveSettings">Settings save karo</button>
+          <button class="btn btn-ghost danger" type="button" id="resetBtn">Demo data reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PITCH ============ -->
+  <section class="section" id="pitch">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>5</b></span>
+      <div>
+        <h2>Gym owner ko kya milta hai?</h2>
+        <p>Ye page khud ek demo hai jo owner ko dikha ke becha ja sakta hai — upar chat mein command chala ke dikhao, baat wahi ban jayegi.</p>
+      </div>
+    </div>
+    <div class="pitch-grid">
+      <div class="panel">
+        <h3>✅ Owner ke fayde</h3>
+        <ul class="tick-list">
+          <li>Fees ka register khatam — chat mein <code>paid naam</code>, bas.</li>
+          <li>Due members ko 7/3/1 din pehle reminder, fees late hona kam.</li>
+          <li><code>report</code> likho, aaj + mahine ki collection turant.</li>
+          <li>Counter QR se naye member khud join, welcome message auto.</li>
+          <li>UPI link se online fees, receipt apne aap chat mein.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>🛠️ Setup ke steps</h3>
+        <ol class="step-list">
+          <li>Owner ko ye live demo dikhao, chat commands chala ke.</li>
+          <li>Dashboard mein gym ka naam + plan fees set karo.</li>
+          <li>QR card print karke counter pe lagao.</li>
+          <li>Phase 2: Meta WhatsApp Business number connect karo (<code>worker.js</code> ready hai).</li>
+          <li>Supabase + Razorpay/UPI jodo — phir reminder aur payment khud chalega.</li>
+        </ol>
+      </div>
+      <div class="panel price-panel">
+        <h3>💰 Apni price set karo</h3>
+        <p class="fine" style="margin-top:0">Example range sirf idea ke liye hai — asli price tum decide karoge:</p>
+        <p class="price-example">Setup <b>₹2,999–₹7,999</b> <span>(example)</span><br>Monthly <b>₹499–₹1,499</b> <span>(example)</span></p>
+        <ul class="tick-list">
+          <li>Chhota gym = kam price, zyada members = zyada value.</li>
+          <li>Pehle ek gym free pilot, phir testimonial se aage becho.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="honest center">Phase 2 connection steps repo ke README mein hain — Meta WhatsApp Business, Supabase aur Razorpay/UPI.
+      Jab tak woh connect nahi, ye page honestly in-browser demo hai. Koi message apne aap nahi jata.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <span class="plate plate-xs" aria-hidden="true"><b>20</b></span>
+  <p><b>GymFlow</b> — WhatsApp gym automation, Phase 1. Data sirf tumhare browser mein (<code>localStorage</code>).
+  Built by <a href="https://siddhesh3586.github.io/" target="_blank" rel="noopener">Siddhesh Mahadik</a> ·
+  <a href="https://github.com/Siddhesh3586/gymflow-whatsapp-automation" target="_blank" rel="noopener">Code + Phase 2 kit</a></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="app.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="gsap-enhance.js" defer></script>
+</body>
+</html>
