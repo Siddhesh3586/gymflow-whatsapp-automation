@@ -1,5 +1,4 @@
 /* GymFlow Phase 2 — WhatsApp Cloud API webhook (Cloudflare Worker skeleton).
-
  *
  * This is NOT connected until the owner creates a Meta WhatsApp Business
  * account and sets the secrets below. Until then every route answers
@@ -12,6 +11,7 @@
  *   OWNER_NUMBERS           - comma-separated owner WhatsApp numbers (digits, with country code)
  *   SUPABASE_URL            - https://<project>.supabase.co
  *   SUPABASE_SERVICE_KEY    - service-role key (server-side only)
+ *   DASHBOARD_PIN           - PIN for Live Dashboard API (x-dashboard-pin header)
  *
  * Webhook URL to paste in Meta: https://<your-worker>.workers.dev/webhook
  * Subscribe to the "messages" field.
@@ -60,8 +60,6 @@ async function sendWhatsApp(env, to, body) {
   if (!res.ok) throw new Error("WhatsApp send " + res.status);
   return res.json();
 }
-
-// Deploy trigger: gymflow-api
 
 /* Command handling mirrors app.js parseCommand (paid / report / due / help).
    Keep the two in sync when extending. */
@@ -163,6 +161,105 @@ function addMonths(iso, months) {
   return d.toISOString().slice(0, 10);
 }
 
+/* ---- Live Dashboard API (PIN-auth, CORS for GitHub Pages + localhost) ---- */
+const PLAN_FEES = { monthly: 1000, quarterly: 2700, yearly: 9000 };
+const PLAN_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
+
+function corsHeaders(request) {
+  const origin = request.headers.get("origin") || "";
+  const allowed = origin === "https://siddhesh3586.github.io" ||
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return {
+    "access-control-allow-origin": allowed ? origin : "https://siddhesh3586.github.io",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "content-type, x-dashboard-pin",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
+}
+function apiJson(request, data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status, headers: { "content-type": "application/json", ...corsHeaders(request) }
+  });
+}
+async function handleApi(request, env, url) {
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  if (!env.DASHBOARD_PIN)
+    return apiJson(request, { ok: false, error: "not_configured",
+      detail: "DASHBOARD_PIN secret set nahi hai — Cloudflare worker secrets mein add karo." }, 501);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
+    return apiJson(request, { ok: false, error: "not_configured",
+      detail: "Supabase secrets set nahi hain." }, 501);
+  if (request.headers.get("x-dashboard-pin") !== env.DASHBOARD_PIN)
+    return apiJson(request, { ok: false, error: "wrong_pin" }, 401);
+
+  const today = istToday();
+  try {
+    if (url.pathname === "/api/dashboard" && request.method === "GET") {
+      const [members, payments, allPayments] = await Promise.all([
+        sb(env, "gymflow_members?select=*&order=expiry.asc"),
+        sb(env, "gymflow_payments?select=*&order=date.desc,created_at.desc&limit=100"),
+        sb(env, "gymflow_payments?select=amount,date")
+      ]);
+      const in7 = addDays(today, 7), monthStart = today.slice(0, 8) + "01";
+      const sum = (list) => list.reduce((a, p) => a + (p.amount || 0), 0);
+      const stats = {
+        totalMembers: members.length,
+        activeMembers: members.filter(m => m.expiry >= today).length,
+        due7: members.filter(m => m.expiry >= today && m.expiry <= in7).length,
+        dueToday: members.filter(m => m.expiry === today).length,
+        expired: members.filter(m => m.expiry < today).length,
+        collectedToday: sum(allPayments.filter(p => p.date === today)),
+        collectedMonth: sum(allPayments.filter(p => p.date >= monthStart)),
+        totalCollected: sum(allPayments)
+      };
+      const nameById = Object.fromEntries(members.map(m => [m.id, m.name]));
+      return apiJson(request, { ok: true, today, stats, members,
+        payments: payments.map(p => ({ ...p, member_name: nameById[p.member_id] || "—" })) });
+    }
+
+    if (url.pathname === "/api/members" && request.method === "POST") {
+      const b = await request.json().catch(() => null);
+      const name = String(b?.name || "").trim().slice(0, 60);
+      const plan = PLAN_MONTHS[b?.plan] ? b.plan : "monthly";
+      if (!name) return apiJson(request, { ok: false, error: "name_required" }, 400);
+      const fees = Number.isFinite(Number(b?.fees)) && Number(b.fees) > 0
+        ? Math.round(Number(b.fees)) : PLAN_FEES[plan];
+      const phone = String(b?.phone || "").replace(/\D/g, "").slice(0, 15) || null;
+      const rows = await sb(env, "gymflow_members", { method: "POST",
+        body: JSON.stringify({ name, phone, plan, fees, joined: today,
+          expiry: addMonths(today, PLAN_MONTHS[plan]) }) });
+      return apiJson(request, { ok: true, member: rows?.[0] || null }, 201);
+    }
+
+    if (url.pathname === "/api/payments" && request.method === "POST") {
+      const b = await request.json().catch(() => null);
+      const memberId = String(b?.member_id || "");
+      const method = b?.method === "online" ? "online" : "cash";
+      if (!memberId) return apiJson(request, { ok: false, error: "member_id_required" }, 400);
+      const found = await sb(env, "gymflow_members?select=*&id=eq." + encodeURIComponent(memberId));
+      if (!found.length) return apiJson(request, { ok: false, error: "member_not_found" }, 404);
+      const member = found[0];
+      const expiry = addMonths(member.expiry > today ? member.expiry : today,
+        PLAN_MONTHS[member.plan] || 1);
+      await sb(env, "gymflow_members?id=eq." + member.id, {
+        method: "PATCH", body: JSON.stringify({ expiry }) });
+      const rows = await sb(env, "gymflow_payments", { method: "POST",
+        body: JSON.stringify({ member_id: member.id, amount: member.fees,
+          method, date: today, plan: member.plan }) });
+      return apiJson(request, { ok: true, member: { ...member, expiry },
+        payment: rows?.[0] || null });
+    }
+
+    return apiJson(request, { ok: false, error: "not_found" }, 404);
+  } catch (err) {
+    console.error("gymflow api error", String(err));
+    return apiJson(request, { ok: false, error: "server_error" }, 500);
+  }
+}
+
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -170,7 +267,10 @@ export default {
     if (url.pathname === "/health")
       return json({ ok: true, service: "gymflow-worker",
         configured: { whatsapp: Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID),
-          supabase: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) } });
+          supabase: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY),
+          dashboard: Boolean(env.DASHBOARD_PIN) } });
+
+    if (url.pathname.startsWith("/api/")) return handleApi(request, env, url);
 
     if (url.pathname !== "/webhook") return json({ error: "not_found" }, 404);
 
@@ -232,4 +332,3 @@ export default {
     }
   }
 };
- 

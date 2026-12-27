@@ -28,7 +28,26 @@ Everything on the page genuinely works, stored in `localStorage`:
   due ≤ 7 days, this month's collection, pending amount, searchable /
   filterable members table, CSV export, editable gym name + plan prices.
 
-## Phase 2 (kit in this repo, not connected yet)
+## Live Dashboard (synced with the WhatsApp bot)
+
+The **🔴 Live** section on the site shows the real database — the same
+members/payments the WhatsApp bot writes to. PIN-gated, auto-refresh
+every 30 seconds, add-member form, cash/online mark-paid, search +
+All/Active/Due/Expired filters, recent payments.
+
+Worker API (all require header `x-dashboard-pin: <DASHBOARD_PIN>`):
+
+- `GET /api/dashboard` — stats + members (expiry asc) + last 100 payments
+- `POST /api/members` — `{name, phone?, plan, fees?}` add member
+- `POST /api/payments` — `{member_id, method: cash|online}` renew + record
+
+Setup: set the `DASHBOARD_PIN` secret on the Cloudflare worker
+(`wrangler secret put DASHBOARD_PIN` or dashboard → Settings →
+Variables and Secrets). Until it is set the API honestly returns
+`501 not_configured`. The PIN is kept only in the browser tab's
+`sessionStorage`; no secret lives in the frontend.
+
+## Phase 2 (WhatsApp backend)
 
 Real WhatsApp automation needs the owner's own accounts. The code is ready:
 
@@ -39,7 +58,7 @@ Real WhatsApp automation needs the owner's own accounts. The code is ready:
    (members / payments / reminders, RLS on, service-role only).
 3. **Cloudflare Workers** — deploy `worker.js`, set secrets:
    `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`,
-   `OWNER_NUMBERS`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+   `OWNER_NUMBERS`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DASHBOARD_PIN`.
    Paste `https://<worker>.workers.dev/webhook` into Meta's webhook
    settings and subscribe to `messages`.
 4. **Payments** — UPI intent links work as-is; add Razorpay later if

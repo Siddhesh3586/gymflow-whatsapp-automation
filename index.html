@@ -26,10 +26,11 @@
     <a href="#chat">Chat bot</a>
     <a href="#join">Join QR</a>
     <a href="#reminders">Reminders</a>
-    <a href="#dashboard">Dashboard</a>
+    <a href="#live">🔴 Live</a>
+    <a href="#dashboard">Demo</a>
     <a href="#pitch">For owners</a>
   </nav>
-  <span class="demo-badge" title="Phase 1 runs in your browser. Real WhatsApp automation needs a Meta WhatsApp Business account — kit is in the repo.">PHASE 1 · IN-BROWSER</span>
+  <span class="demo-badge" title="Phase 1 runs in your browser. Real WhatsApp automation needs a Meta WhatsApp Business account — kit is in the repo.">LIVE · WHATSAPP CONNECTED</span>
 </header>
 
 <main id="top">
@@ -177,12 +178,85 @@
     </div>
   </section>
 
-  <!-- ============ DASHBOARD ============ -->
+
+  <!-- ============ LIVE DASHBOARD (synced with WhatsApp bot) ============ -->
+  <section class="section" id="live">
+    <div class="sec-head">
+      <span class="plate plate-md" aria-hidden="true"><b>20</b></span>
+      <div>
+        <h2>🔴 Live Dashboard — sab synchronised</h2>
+        <p>WhatsApp bot pe jo hota hai (<code>add</code>, <code>paid</code>, <code>report</code>), wahi yahan dikhta hai — asli database se, har 30 second auto-refresh. PIN daalo aur poora hisaab dekho.</p>
+      </div>
+    </div>
+    <div class="panel dash-panel">
+      <div class="pin-gate" id="liveGate">
+        <span class="plate plate-lg" aria-hidden="true"><b>🔒</b></span>
+        <h3>Live PIN daalo</h3>
+        <p>Ye asli data hai — PIN sirf is tab mein rehta hai (session), kahin save nahi hota.</p>
+        <form id="livePinForm">
+          <label class="sr" for="livePinInput">Live dashboard PIN</label>
+          <input id="livePinInput" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off">
+          <button class="btn btn-orange" type="submit">Live kholo 🔴</button>
+        </form>
+        <p class="pin-err" id="livePinErr" role="alert"></p>
+      </div>
+
+      <div id="liveBody" hidden>
+        <div class="live-bar">
+          <span class="live-dot" aria-hidden="true"></span>
+          <b>LIVE SYNC</b>
+          <span class="fine" id="liveSynced">—</span>
+          <span class="live-bar-actions">
+            <button class="btn btn-ghost" type="button" id="liveRefresh">↻ Refresh</button>
+            <button class="btn btn-ghost" type="button" id="liveLock">🔒 Lock</button>
+          </span>
+        </div>
+        <p class="pin-err" id="liveErr" role="alert"></p>
+        <div class="kpis kpis-live" id="liveKpis"></div>
+
+        <form class="live-add" id="liveAddForm">
+          <h3>➕ Asli member add karo</h3>
+          <div class="live-add-grid">
+            <label>Naam <input id="liveAddName" type="text" required maxlength="60" placeholder="e.g. Rohit Patil"></label>
+            <label>WhatsApp number <small>(optional)</small> <input id="liveAddPhone" type="tel" inputmode="tel" maxlength="15" placeholder="91XXXXXXXXXX"></label>
+            <label>Plan
+              <select id="liveAddPlan">
+                <option value="monthly">Monthly · ₹1,000</option>
+                <option value="quarterly">Quarterly · ₹2,700</option>
+                <option value="yearly">Yearly · ₹9,000</option>
+              </select>
+            </label>
+            <label>Fees ₹ <small>(khali = plan price)</small> <input id="liveAddFees" type="number" min="1" step="50" placeholder="auto"></label>
+          </div>
+          <button class="btn btn-orange" type="submit" id="liveAddBtn">Member add karo</button>
+        </form>
+
+        <div class="dash-tools">
+          <label class="sr" for="liveSearch">Search live members</label>
+          <input id="liveSearch" type="search" placeholder="🔎 Naam search karo…">
+          <div class="filter-row" role="group" aria-label="Filter live members">
+            <button type="button" data-live-filter="all" aria-pressed="true">Sab</button>
+            <button type="button" data-live-filter="active" aria-pressed="false">Active</button>
+            <button type="button" data-live-filter="due7" aria-pressed="false">Due ≤7 din</button>
+            <button type="button" data-live-filter="expired" aria-pressed="false">Expired</button>
+          </div>
+        </div>
+        <div id="liveMembers" class="live-members" aria-live="polite"></div>
+        <p class="empty" id="liveEmpty" hidden>Abhi koi member nahi — upar se add karo, ya WhatsApp pe <code>add Rohit monthly</code> bhejo, yahan apne aap dikhega.</p>
+
+        <h3 class="live-pay-head">🧾 Recent payments</h3>
+        <div id="livePayments" class="live-payments"></div>
+        <p class="empty" id="livePayEmpty" hidden>Abhi koi payment record nahi hai.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD (demo) ============ -->
   <section class="section" id="dashboard">
     <div class="sec-head">
       <span class="plate plate-md" aria-hidden="true"><b>10</b></span>
       <div>
-        <h2>Owner dashboard</h2>
+        <h2>Owner dashboard (demo)</h2>
         <p>PIN ke peeche poora hisaab — active members, due list, mahine ki collection, pending amount.</p>
       </div>
     </div>
@@ -292,6 +366,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script src="app.js" defer></script>
+<script src="live.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 <script src="gsap-enhance.js" defer></script>

@@ -236,3 +236,36 @@ input:focus,select:focus{border-color:var(--orange);outline:none;box-shadow:0 0 
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
 }
+
+/* live dashboard */
+.live-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;
+  font-family:"Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.live-dot{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none;
+  box-shadow:0 0 0 0 rgba(255,77,77,.6);animation:livePulse 1.6s infinite}
+@keyframes livePulse{70%{box-shadow:0 0 0 10px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+.live-bar-actions{margin-left:auto;display:flex;gap:.5rem;flex-wrap:wrap}
+.live-bar .btn{padding:.55rem .95rem;font-size:.92rem}
+.kpis-live{grid-template-columns:repeat(3,1fr)}
+@media(max-width:820px){.kpis-live{grid-template-columns:repeat(2,1fr)}}
+.live-add{background:#121417;border:1px solid var(--line);border-left:6px solid var(--green);
+  border-radius:12px;padding:1rem;margin-bottom:1.2rem}
+.live-add h3{margin-bottom:.8rem}
+.live-add-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+@media(max-width:900px){.live-add-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.live-add-grid{grid-template-columns:1fr}}
+.live-members{display:grid;gap:.8rem}
+.live-card{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;background:#121417;
+  border:1px solid var(--line);border-left:6px solid var(--green);border-radius:12px;padding:.9rem 1rem}
+.live-card.due7{border-left-color:var(--amber)}
+.live-card.expired{border-left-color:var(--red)}
+.live-card-main{flex:1;min-width:180px;display:flex;flex-direction:column;gap:.15rem}
+.live-card-main b{font-size:1.12rem}
+.live-card-main small,.live-card-side small{color:var(--chalk-dim)}
+.live-card-side{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem}
+.live-paid-btns{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+.row-paid.online{background:var(--orange);color:#1a0e00}
+.row-paid:disabled{opacity:.55;cursor:wait}
+.live-pay-head{margin-top:1.6rem}
+.live-payments{display:grid;gap:.5rem}
+.live-pay{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:#121417;
+  border:1px solid var(--line);border-radius:10px;padding:.65rem .95rem}
